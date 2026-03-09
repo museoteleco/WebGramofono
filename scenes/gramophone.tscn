@@ -1,0 +1,672 @@
+[gd_scene format=3 uid="uid://cg6lbg7tcacmj"]
+
+[ext_resource type="PackedScene" uid="uid://bgc1qkeq0l76u" path="res://models/gramophone/glb/gramophone.glb" id="1_dylsv"]
+[ext_resource type="PackedScene" uid="uid://cfnicgoc46ii" path="res://scenes/brake.tscn" id="2_brake"]
+[ext_resource type="Script" uid="uid://2tf7rjpyulqi" path="res://scripts/gramophone_controller.gd" id="3_controller"]
+[ext_resource type="Script" uid="uid://ctdx28ypg5yqy" path="res://scripts/state_machine.gd" id="4_statemachine"]
+[ext_resource type="Script" uid="uid://bsrgq2rfol8ch" path="res://scripts/states/state_intro.gd" id="5_intro"]
+[ext_resource type="Script" uid="uid://baojyap7ue40w" path="res://scripts/states/state_lid_closed.gd" id="6_lidclosed"]
+[ext_resource type="Script" uid="uid://brfgf6dg6k3yr" path="res://scripts/states/state_lid_open.gd" id="7_lidopen"]
+[ext_resource type="Script" uid="uid://dqibycfuhv2lp" path="res://scripts/states/state_crank_picked_up.gd" id="8_crankpickedup"]
+[ext_resource type="Script" uid="uid://digckh21gcy2j" path="res://scripts/states/state_crank_inserted.gd" id="9_crankinserted"]
+[ext_resource type="Script" uid="uid://dirhnpg0geaxi" path="res://scripts/states/state_crank_cranked.gd" id="12_filterready"]
+[ext_resource type="Script" uid="uid://nuordxevdop" path="res://scripts/states/state_filter_picked_up.gd" id="13_filterpickedup"]
+[ext_resource type="Script" uid="uid://c0p7rimgsxtt7" path="res://scripts/states/state_filter_mounted.gd" id="15_vinylready"]
+[ext_resource type="Script" uid="uid://sycynkwomqke" path="res://scripts/states/state_vinyl_inspecting.gd" id="16_vinylinspecting"]
+[ext_resource type="Script" uid="uid://n7qgffd7mj3m" path="res://scripts/states/state_vinyl_mounted.gd" id="18_brakeready"]
+[ext_resource type="Script" uid="uid://0oo4gnbsy00c" path="res://scripts/states/state_brake_disengaged.gd" id="19_vinylspinning"]
+[ext_resource type="Script" uid="uid://dc5br2qv8lu08" path="res://scripts/states/state_tonearm_mounted.gd" id="20_playing"]
+[ext_resource type="Material" path="res://materials/highlight_ring.tres" id="21_highlight"]
+[ext_resource type="Script" uid="uid://bopp62fnrqoiy" path="res://scripts/states/state_vinyl_picked_up.gd" id="21_vinylpickedup"]
+[ext_resource type="PackedScene" uid="uid://75bjk40cn1kv" path="res://scenes/vinyl_alejandro_ulloa.tscn" id="22_vinyl1"]
+[ext_resource type="PackedScene" uid="uid://dwienhj3didby" path="res://scenes/vinyl_cole_porter.tscn" id="23_vinyl2"]
+[ext_resource type="PackedScene" uid="uid://p2k7wfjq40j8" path="res://scenes/vinyl_conchita_martinez.tscn" id="24_vinyl3"]
+[ext_resource type="PackedScene" uid="uid://dkjfrdosmnpoy" path="res://scenes/vinyl_pepe_blanco.tscn" id="25_vinyl4"]
+[ext_resource type="Script" uid="uid://8hkehvk7q0m2" path="res://scripts/simple_pickable.gd" id="26_pickable"]
+[ext_resource type="Script" uid="uid://c8ep21m1q6kq7" path="res://scripts/simple_snap_zone.gd" id="27_snapzone"]
+[ext_resource type="Shader" uid="uid://bf8r6qih2b0fp" path="res://shaders/outline.gdshader" id="28_outline"]
+[ext_resource type="Script" uid="uid://brg8vrye25oqu" path="res://scripts/simple_hinge.gd" id="29_hinge"]
+[ext_resource type="Script" uid="uid://c5qj8kmcl821i" path="res://scripts/simple_tonearm.gd" id="30_tonearm"]
+
+[sub_resource type="Animation" id="Animation_lid_closing"]
+resource_name = "Closing"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:angle")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.4),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [55.0, 0.0]
+}
+
+[sub_resource type="Animation" id="Animation_lid_opening"]
+resource_name = "Opening"
+length = 0.4
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:angle")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.4),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [35.0, 90.0]
+}
+
+[sub_resource type="Animation" id="Animation_lid_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:angle")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_lid"]
+_data = {
+&"Closing": SubResource("Animation_lid_closing"),
+&"Opening": SubResource("Animation_lid_opening"),
+&"RESET": SubResource("Animation_lid_reset")
+}
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tamcl"]
+render_priority = 0
+shader = ExtResource("28_outline")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_tamcl"]
+size = Vector3(0.3, 0.3, 0.1)
+
+[sub_resource type="Animation" id="Animation_tonearm_mounting"]
+resource_name = "Mounting"
+length = 0.25
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:angle")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [20.0, 60.0]
+}
+
+[sub_resource type="Animation" id="Animation_tonearm_stowing"]
+resource_name = "Stowing"
+length = 0.25
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:angle")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.25),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [60.0, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_tonearm"]
+_data = {
+&"Mounting": SubResource("Animation_tonearm_mounting"),
+&"Stowing": SubResource("Animation_tonearm_stowing")
+}
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kipf1"]
+render_priority = 0
+shader = ExtResource("28_outline")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_crank"]
+size = Vector3(0.25, 0.05, 0.09)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crank_outline"]
+render_priority = 0
+shader = ExtResource("28_outline")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[sub_resource type="Animation" id="Animation_cranking"]
+resource_name = "Cranking"
+length = 1.5
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:rotation")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-12.5664, 0, 0)]
+}
+
+[sub_resource type="Animation" id="Animation_crank_reset"]
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath(".:rotation")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector3(0, 0, 0)]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_crank"]
+_data = {
+&"Cranking": SubResource("Animation_cranking"),
+&"RESET": SubResource("Animation_crank_reset")
+}
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_snapzone"]
+radius = 0.2
+
+[sub_resource type="QuadMesh" id="QuadMesh_highlight"]
+material = ExtResource("21_highlight")
+size = Vector2(0.06, 0.06)
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_filter"]
+height = 0.03
+radius = 0.11
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_filter_outline"]
+render_priority = 0
+shader = ExtResource("28_outline")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_6uyrw"]
+radius = 0.3
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_tamcl"]
+radius = 0.3
+
+[node name="Gramophone" type="Node3D" unique_id=1887892194 node_paths=PackedStringArray("state_machine", "lid", "brake", "tonearm", "audio_player", "crank_pickable", "mounted_crank_snap_zone", "stashed_crank_snap_zone", "filter_pickable", "mounted_filter_snap_zone", "stashed_filter_snap_zone", "mounted_vinyl_snap_zone")]
+script = ExtResource("3_controller")
+state_machine = NodePath("StateMachine")
+lid = NodePath("Lid")
+brake = NodePath("Brake")
+tonearm = NodePath("Lid/Tonearm")
+audio_player = NodePath("AudioStreamPlayer3D")
+crank_pickable = NodePath("Crank")
+mounted_crank_snap_zone = NodePath("MountedCrankSnapZone")
+stashed_crank_snap_zone = NodePath("StashedCrankSnapZone")
+filter_pickable = NodePath("Filter")
+mounted_filter_snap_zone = NodePath("MountedFilterSnapZone")
+stashed_filter_snap_zone = NodePath("StashedFilterSnapZone")
+mounted_vinyl_snap_zone = NodePath("MountedVinylSnapZone")
+
+[node name="StateMachine" type="Node" parent="." unique_id=1497773919]
+script = ExtResource("4_statemachine")
+initial_state = "Intro"
+
+[node name="Intro" type="Node" parent="StateMachine" unique_id=1161163146]
+script = ExtResource("5_intro")
+
+[node name="LidClosed" type="Node" parent="StateMachine" unique_id=214432362]
+script = ExtResource("6_lidclosed")
+
+[node name="LidOpen" type="Node" parent="StateMachine" unique_id=111984946]
+script = ExtResource("7_lidopen")
+
+[node name="CrankPickedUp" type="Node" parent="StateMachine" unique_id=55546572]
+script = ExtResource("8_crankpickedup")
+
+[node name="CrankInserted" type="Node" parent="StateMachine" unique_id=993918471]
+script = ExtResource("9_crankinserted")
+
+[node name="CrankCranked" type="Node" parent="StateMachine" unique_id=585666764]
+script = ExtResource("12_filterready")
+
+[node name="FilterPickedUp" type="Node" parent="StateMachine" unique_id=2057839726]
+script = ExtResource("13_filterpickedup")
+
+[node name="FilterMounted" type="Node" parent="StateMachine" unique_id=706605794]
+script = ExtResource("15_vinylready")
+
+[node name="VinylInspecting" type="Node" parent="StateMachine" unique_id=163433523]
+script = ExtResource("16_vinylinspecting")
+
+[node name="VinylPickedUp" type="Node" parent="StateMachine" unique_id=1537434122]
+script = ExtResource("21_vinylpickedup")
+
+[node name="VinylMounted" type="Node" parent="StateMachine" unique_id=1753281338]
+script = ExtResource("18_brakeready")
+
+[node name="BrakeDisengaged" type="Node" parent="StateMachine" unique_id=505479327]
+script = ExtResource("19_vinylspinning")
+
+[node name="TonearmMounted" type="Node" parent="StateMachine" unique_id=940466013]
+script = ExtResource("20_playing")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=1648997245]
+
+[node name="Brake" parent="." unique_id=111761490 instance=ExtResource("2_brake")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.1, 0.275)
+
+[node name="Base" type="Node3D" parent="." unique_id=1739620537]
+
+[node name="Model" parent="Base" unique_id=1582004450 instance=ExtResource("1_dylsv")]
+
+[node name="Lid" parent="Base/Model" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Base/Model" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Base/Model" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Base/Model" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Base/Model" index="5" unique_id=292365759]
+visible = false
+
+[node name="Lid" type="Node3D" parent="." unique_id=557772258 node_paths=PackedStringArray("outline", "animation_player")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0.095, -0.005)
+script = ExtResource("29_hinge")
+outline = NodePath("Outline")
+animation_player = NodePath("AnimationPlayer")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Lid" unique_id=934367738]
+libraries/ = SubResource("AnimationLibrary_lid")
+
+[node name="Model" parent="Lid" unique_id=1466701087 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Lid/Model" index="0" unique_id=288929389]
+visible = false
+
+[node name="Brake" parent="Lid/Model" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Lid/Model" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Lid/Model" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Lid/Model" index="5" unique_id=292365759]
+visible = false
+
+[node name="Outline" parent="Lid" unique_id=1282148476 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Lid/Outline" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Lid/Outline" index="1" unique_id=879836981]
+surface_material_override/0 = SubResource("ShaderMaterial_tamcl")
+
+[node name="Brake" parent="Lid/Outline" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Lid/Outline" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Lid/Outline" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Lid/Outline" index="5" unique_id=292365759]
+visible = false
+
+[node name="Handle" type="StaticBody3D" parent="Lid" unique_id=547663268]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Lid/Handle" unique_id=1016014386]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.024770617, -0.049541406)
+shape = SubResource("BoxShape3D_tamcl")
+
+[node name="Tonearm" type="Node3D" parent="Lid" unique_id=554011367 node_paths=PackedStringArray("outline", "animation_player")]
+transform = Transform3D(0.98874074, -0.14963889, 6.540924e-09, 0.14963889, 0.98874074, 4.921574e-10, -6.540924e-09, 4.921574e-10, 1, 0.08913786, 0.08097366, -0.021452807)
+script = ExtResource("30_tonearm")
+outline = NodePath("Outline/Tonearm")
+animation_player = NodePath("AnimationPlayer")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Lid/Tonearm" unique_id=1919284125]
+libraries/ = SubResource("AnimationLibrary_tonearm")
+
+[node name="Model" parent="Lid/Tonearm" unique_id=1135912451 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Lid/Tonearm/Model" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Lid/Tonearm/Model" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Lid/Tonearm/Model" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Lid/Tonearm/Model" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Lid/Tonearm/Model" index="4" unique_id=421284551]
+visible = false
+
+[node name="Outline" parent="Lid/Tonearm" unique_id=184218702 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Lid/Tonearm/Outline" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Lid/Tonearm/Outline" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Lid/Tonearm/Outline" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Lid/Tonearm/Outline" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Lid/Tonearm/Outline" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Lid/Tonearm/Outline" index="5" unique_id=292365759]
+surface_material_override/3 = SubResource("ShaderMaterial_kipf1")
+
+[node name="Handle" type="StaticBody3D" parent="Lid/Tonearm" unique_id=337189203]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Lid/Tonearm/Handle" unique_id=926011187]
+transform = Transform3D(0.9929254, 0.0010706782, 0.11873279, 0.0010706335, 0.9998378, -0.017969364, -0.11873278, 0.017969359, 0.99276364, -0.07376539, 0.011163872, 0.025312603)
+shape = SubResource("BoxShape3D_crank")
+
+[node name="Crank" type="RigidBody3D" parent="." unique_id=86859252 node_paths=PackedStringArray("outline") groups=["Cranks"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10053733, 0.103012174, 0.039805263)
+collision_layer = 2
+freeze = true
+script = ExtResource("26_pickable")
+outline = NodePath("Outline")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Crank" unique_id=1309972431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.02838397, 0.030000001)
+shape = SubResource("BoxShape3D_crank")
+
+[node name="Model" parent="Crank" unique_id=385426235 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Crank/Model" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Crank/Model" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Crank/Model" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Filter" parent="Crank/Model" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Crank/Model" index="5" unique_id=292365759]
+visible = false
+
+[node name="Outline" parent="Crank" unique_id=12065819 instance=ExtResource("1_dylsv")]
+visible = false
+
+[node name="Base" parent="Crank/Outline" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Crank/Outline" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Crank/Outline" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Crank/Outline" index="3" unique_id=1160141575]
+surface_material_override/0 = SubResource("ShaderMaterial_crank_outline")
+surface_material_override/1 = SubResource("ShaderMaterial_crank_outline")
+
+[node name="Filter" parent="Crank/Outline" index="4" unique_id=421284551]
+visible = false
+
+[node name="Tonearm" parent="Crank/Outline" index="5" unique_id=292365759]
+visible = false
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Crank" unique_id=1182659874]
+libraries/ = SubResource("AnimationLibrary_crank")
+
+[node name="MountedCrankSnapZone" type="Area3D" parent="." unique_id=130963891 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.100845024, 0.07363949, 0.14668855)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Cranks"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MountedCrankSnapZone" unique_id=826305674]
+shape = SubResource("SphereShape3D_snapzone")
+
+[node name="Highlight" type="MeshInstance3D" parent="MountedCrankSnapZone" unique_id=52689689]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedCrankSnapZone" type="Area3D" parent="." unique_id=1002953580 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.10053733, 0.103012174, 0.039805263)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Cranks"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedCrankSnapZone" unique_id=1258326540]
+shape = SubResource("SphereShape3D_snapzone")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedCrankSnapZone" unique_id=1189917673]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="Filter" type="RigidBody3D" parent="." unique_id=259215603 node_paths=PackedStringArray("outline") groups=["Filters"]]
+transform = Transform3D(1, 0, 0, 0, 0.8616291, -0.5075384, 0, 0.5075384, 0.8616291, 0.35, 0.1, -0.035)
+collision_layer = 2
+freeze = true
+script = ExtResource("26_pickable")
+drag_height = 0.125
+outline = NodePath("Outline")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Filter" unique_id=273055349]
+shape = SubResource("CylinderShape3D_filter")
+
+[node name="Model" parent="Filter" unique_id=1585657252 instance=ExtResource("1_dylsv")]
+
+[node name="Base" parent="Filter/Model" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Filter/Model" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Filter/Model" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Filter/Model" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Tonearm" parent="Filter/Model" index="5" unique_id=292365759]
+visible = false
+
+[node name="Outline" parent="Filter" unique_id=696561231 instance=ExtResource("1_dylsv")]
+visible = false
+
+[node name="Base" parent="Filter/Outline" index="0" unique_id=288929389]
+visible = false
+
+[node name="Lid" parent="Filter/Outline" index="1" unique_id=879836981]
+visible = false
+
+[node name="Brake" parent="Filter/Outline" index="2" unique_id=1785250494]
+visible = false
+
+[node name="Crank" parent="Filter/Outline" index="3" unique_id=1160141575]
+visible = false
+
+[node name="Filter" parent="Filter/Outline" index="4" unique_id=421284551]
+surface_material_override/0 = SubResource("ShaderMaterial_filter_outline")
+
+[node name="Tonearm" parent="Filter/Outline" index="5" unique_id=292365759]
+visible = false
+
+[node name="MountedFilterSnapZone" type="Area3D" parent="." unique_id=2109194444 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002, 0.11653774, 0.16)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Filters"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MountedFilterSnapZone" unique_id=1119774648]
+shape = SubResource("SphereShape3D_snapzone")
+
+[node name="Highlight" type="MeshInstance3D" parent="MountedFilterSnapZone" unique_id=643374642]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedFilterSnapZone" type="Area3D" parent="." unique_id=1563996390 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(1, 0, 0, 0, 0.8616291, -0.5075384, 0, 0.5075384, 0.8616291, 0.35, 0.1, -0.050105035)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Filters"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedFilterSnapZone" unique_id=298984099]
+shape = SubResource("SphereShape3D_6uyrw")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedFilterSnapZone" unique_id=1945590320]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="MountedVinylSnapZone" type="Area3D" parent="." unique_id=1406165578 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.002, 0.13, 0.16)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Vinyls"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="MountedVinylSnapZone" unique_id=166754363]
+shape = SubResource("SphereShape3D_snapzone")
+
+[node name="Highlight" type="MeshInstance3D" parent="MountedVinylSnapZone" unique_id=650508756]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedVinylSnapZone_ColePorter" type="Area3D" parent="." unique_id=1261818246 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.27482504, 0.1, -0.035)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Vinyls"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedVinylSnapZone_ColePorter" unique_id=1630733768]
+shape = SubResource("SphereShape3D_tamcl")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedVinylSnapZone_ColePorter" unique_id=923157652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedVinylSnapZone_ConchitaMartinez" type="Area3D" parent="." unique_id=710339436 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.42482504, 0.1, -0.035)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Vinyls"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedVinylSnapZone_ConchitaMartinez" unique_id=520122854]
+shape = SubResource("SphereShape3D_tamcl")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedVinylSnapZone_ConchitaMartinez" unique_id=1317138500]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedVinylSnapZone_PepeBlanco" type="Area3D" parent="." unique_id=1132938216 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.57482505, 0.1, -0.035)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Vinyls"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedVinylSnapZone_PepeBlanco" unique_id=714447837]
+shape = SubResource("SphereShape3D_tamcl")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedVinylSnapZone_PepeBlanco" unique_id=1992068183]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="StashedVinylSnapZone_AlejandroUlloa" type="Area3D" parent="." unique_id=268827380 node_paths=PackedStringArray("highlight_node", "snap_position")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.724825, 0.1, -0.035)
+collision_mask = 2
+script = ExtResource("27_snapzone")
+snap_group = "Vinyls"
+highlight_node = NodePath("Highlight")
+snap_position = NodePath(".")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StashedVinylSnapZone_AlejandroUlloa" unique_id=1324185989]
+shape = SubResource("SphereShape3D_tamcl")
+
+[node name="Highlight" type="MeshInstance3D" parent="StashedVinylSnapZone_AlejandroUlloa" unique_id=552415610]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+visible = false
+mesh = SubResource("QuadMesh_highlight")
+
+[node name="VinylColePorter" parent="." unique_id=1840910 instance=ExtResource("23_vinyl2")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.27482504, 0.1, -0.05)
+
+[node name="VinylConchitaMartinez" parent="." unique_id=1115833283 instance=ExtResource("24_vinyl3")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.42482504, 0.1, -0.05)
+
+[node name="VinylPepeBlanco" parent="." unique_id=1875431964 instance=ExtResource("25_vinyl4")]
+transform = Transform3D(0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0, 1, -0.57482505, 0.1, -0.05)
+
+[node name="VinylAlejandroUlloa" parent="." unique_id=2075165086 instance=ExtResource("22_vinyl1")]
+transform = Transform3D(0.4226182, 0.90630776, 0, -0.90630776, 0.4226182, 0, 0, 0, 1, -0.724825, 0.1, -0.05)
+
+[editable path="Base/Model"]
+[editable path="Lid/Model"]
+[editable path="Lid/Outline"]
+[editable path="Lid/Tonearm/Model"]
+[editable path="Lid/Tonearm/Outline"]
+[editable path="Crank/Model"]
+[editable path="Crank/Outline"]
+[editable path="Filter/Model"]
+[editable path="Filter/Outline"]

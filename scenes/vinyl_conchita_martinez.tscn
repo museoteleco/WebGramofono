@@ -1,0 +1,64 @@
+[gd_scene load_steps=9 format=3 uid="uid://p2k7wfjq40j8"]
+
+[ext_resource type="Script" uid="uid://cti8axbb63ta1" path="res://scripts/simple_vinyl.gd" id="1_i0mce"]
+[ext_resource type="Resource" uid="uid://dig7033amqu58" path="res://data/conchita_martinez_pase_el_puerto_de_pallares.tres" id="2_rrpue"]
+[ext_resource type="Resource" uid="uid://djp4j0fydd1lb" path="res://data/conchita_martinez_foliada_gallega.tres" id="3_5aivj"]
+[ext_resource type="PackedScene" uid="uid://7yw5sc77vs6v" path="res://models/vinyls/vinyl_conchita_martinez/glb/vinyl_conchita_martinez.glb" id="5_cvutm"]
+[ext_resource type="Shader" uid="uid://bf8r6qih2b0fp" path="res://shaders/outline.gdshader" id="6_rrpue"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_5q42x"]
+height = 0.03
+radius = 0.1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_i0mce"]
+render_priority = 1
+shader = ExtResource("6_rrpue")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_5aivj"]
+render_priority = 0
+shader = ExtResource("6_rrpue")
+shader_parameter/shell_thickness = 0.002
+shader_parameter/shell_color = Color(1, 1, 0, 0.2)
+shader_parameter/glow_speed = 3.0
+shader_parameter/glow_min = 0.7
+shader_parameter/glow_max = 1.0
+
+[node name="VinylConchitaMartinez" type="RigidBody3D" node_paths=PackedStringArray("outline", "snap_pivot") groups=["Vinyls"]]
+collision_layer = 2
+freeze = true
+script = ExtResource("1_i0mce")
+drag_height = 0.12
+song_a = ExtResource("2_rrpue")
+song_b = ExtResource("3_5aivj")
+outline = NodePath("SnapPivot/Outline/Grooves")
+snap_pivot = NodePath("SnapPivot")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CylinderShape3D_5q42x")
+
+[node name="SnapPivot" type="Node3D" parent="."]
+
+[node name="Model" parent="SnapPivot" instance=ExtResource("5_cvutm")]
+
+[node name="Outline" parent="SnapPivot" instance=ExtResource("5_cvutm")]
+
+[node name="Grooves" parent="SnapPivot/Outline" index="0"]
+surface_material_override/0 = SubResource("ShaderMaterial_i0mce")
+
+[node name="Label1" parent="SnapPivot/Outline" index="1"]
+visible = false
+
+[node name="Exterior" parent="SnapPivot/Outline" index="2"]
+visible = false
+surface_material_override/0 = SubResource("ShaderMaterial_5aivj")
+
+[node name="Label2" parent="SnapPivot/Outline" index="3"]
+visible = false
+
+[editable path="SnapPivot/Model"]
+[editable path="SnapPivot/Outline"]
